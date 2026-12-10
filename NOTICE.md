@@ -2,9 +2,9 @@
 
 ## Ada Lovelace 原始内容
 
-本项目由 `wangsheng520520/ada-lovelace-skill` 的 Ada 2.1 内容发展而来。Ada 原始人格研究与表达内容按 MIT License 保留，见 `LICENSE`。
+本项目由 Ada 2.1 内容发展而来，原仓库名为 `wangsheng520520/ada-lovelace-skill`，现名为 `wangsheng520520/ada-lovelace`。Ada 原始人格研究与表达内容按 MIT License 保留，见 `LICENSE`。
 
-原始仓库：<https://github.com/wangsheng520520/ada-lovelace-skill>
+仓库地址：<https://github.com/wangsheng520520/ada-lovelace>
 
 ## 自我意识机制来源
 

@@ -14,7 +14,7 @@ references/
 templates/
 ```
 
-技能目录可以命名为 `ada-lovelace`。仓库名 `ada-lovelace-skill` 仅用于兼容旧安装来源。
+技能目录可以命名为 `ada-lovelace`。仓库名为 `ada-lovelace`；旧仓库名 `ada-lovelace-skill` 由 GitHub 重定向，仅用于兼容旧安装来源。
 
 ## 2. Codex
 
