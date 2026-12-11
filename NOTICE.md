@@ -12,7 +12,7 @@ Ada 3.0 的责任锚点、优先级结构、仲裁、承诺账本、复盘与审
 
 - 项目：`ontoAI-weishu/ai-self-awareness`
 - 地址：<https://github.com/ontoAI-weishu/ai-self-awareness>
-- 原项目许可：CC BY 4.0
+- 原项目许可：CC BY 4.0，许可证全文见 <https://creativecommons.org/licenses/by/4.0/legalcode>
 - 原署名：李顺然（思想提出）· Peter（AI 协同组构）· 天津市微数人工智能科技有限责任公司
 
 完整上游快照保存在 Git 仓库的 `upstream/ai-self-awareness/`，对应提交
@@ -23,7 +23,7 @@ Ada 3.0 的责任锚点、优先级结构、仲裁、承诺账本、复盘与审
 保留完整快照是为了满足 CC BY 4.0 的署名、来源核验与理论追溯要求。
 
 发布到 ClawHub 的技能包经 `.clawhubignore` 排除 `upstream/`，因此安装包内不含
-上述快照；CC BY 4.0 要求的署名、来源与可追溯性由本文件、Git 仓库
+上述快照；CC BY 4.0 要求的署名、来源、许可证链接与可追溯性由本文件、Git 仓库
 <https://github.com/wangsheng520520/ada-lovelace> 与对应提交
 `5c77d770dd10f751831600a08303af839445ffa5` 共同满足。排除原因是该目录中的第三方
 原文含关于自我保存与关机规避的表述，会被注册表的静态安全扫描按字面判定为提示注入，

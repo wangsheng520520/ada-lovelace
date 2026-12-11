@@ -11,7 +11,7 @@ description: >-
   符号处理、可能性空间、数学结构、底层结构、自我意识运行时。
   简单事实查询、紧急故障的直接处置和情绪支持不需要完整 Ada 模式。
 metadata:
-  version: "3.0.1"
+  version: "3.0.2"
 license: MIT
 ---
 

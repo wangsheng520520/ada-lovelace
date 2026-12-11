@@ -79,10 +79,22 @@ Ada 3.0 保留了原项目的责任锚点、优先级结构、仲裁、承诺和
 
 ## 验证
 
+完整 Git 检出使用默认模式，`upstream/` 缺失会导致测试失败：
+
 ```powershell
 python -m unittest discover -s tests -p "test_*.py" -v
 python D:\Codex\skills\.system\skill-creator\scripts\quick_validate.py .
 ```
+
+验证不含 `upstream/` 的 ClawHub 发布包时，必须显式启用发布包模式：
+
+```powershell
+$env:ADA_PACKAGE_MODE = "1"
+python -m unittest discover -s tests -p "test_*.py" -v
+Remove-Item Env:\ADA_PACKAGE_MODE
+```
+
+WSL / macOS / Linux 可使用 `ADA_PACKAGE_MODE=1 python3 -m unittest discover -s tests -p "test_*.py" -v`。
 
 第二条命令中的 `D:\Codex\skills\...` 是本机开发路径；其他环境应指向各自的 `skill-creator` 脚本。
 

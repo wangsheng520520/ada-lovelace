@@ -1,8 +1,12 @@
 from __future__ import annotations
 
+import os
 import re
+import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,12 +70,18 @@ class UpstreamArchiveTests(unittest.TestCase):
     def test_upstream_archive_and_provenance_exist(self) -> None:
         """upstream 快照在 Git 仓库中保留，但发布包经 .clawhubignore 排除。
 
-        因此这里是可选校验：完整仓库 checkout 必须有 upstream；
-        发布包（无 upstream）跳过断言。
+        默认按完整 Git 检出校验；只有显式设置 ADA_PACKAGE_MODE=1
+        才按发布包模式跳过。
         """
+        if os.environ.get("ADA_PACKAGE_MODE") == "1":
+            self.skipTest("ADA_PACKAGE_MODE=1：发布包不校验 upstream/ 来源快照")
+
         upstream_root = ROOT / "upstream"
         if not upstream_root.is_dir():
-            self.skipTest("upstream/ 不存在（发布包经 .clawhubignore 排除该目录）")
+            self.fail(
+                "完整 Git 检出缺少 upstream/；若正在验证经 .clawhubignore "
+                "排除该目录的发布包，请显式设置 ADA_PACKAGE_MODE=1"
+            )
 
         required = [
             "upstream/README.md",
@@ -82,6 +92,27 @@ class UpstreamArchiveTests(unittest.TestCase):
         ]
         missing = [relative for relative in required if not (ROOT / relative).is_file()]
         self.assertEqual(missing, [])
+
+
+class UpstreamModeTests(unittest.TestCase):
+    def test_upstream_absence_requires_explicit_package_mode(self) -> None:
+        """缺少 upstream 时，只有显式发布包模式可以跳过校验。"""
+        case = UpstreamArchiveTests("test_upstream_archive_and_provenance_exist")
+        with tempfile.TemporaryDirectory() as temporary_root:
+            with mock.patch.object(sys.modules[__name__], "ROOT", Path(temporary_root)):
+                with mock.patch.dict(os.environ, {"ADA_PACKAGE_MODE": "0"}):
+                    try:
+                        case.test_upstream_archive_and_provenance_exist()
+                    except AssertionError:
+                        pass
+                    except unittest.SkipTest as exc:
+                        self.fail(f"default mode skipped a missing upstream/: {exc}")
+                    else:
+                        self.fail("default mode accepted a missing upstream/")
+
+                with mock.patch.dict(os.environ, {"ADA_PACKAGE_MODE": "1"}):
+                    with self.assertRaises(unittest.SkipTest):
+                        case.test_upstream_archive_and_provenance_exist()
 
 
 if __name__ == "__main__":
