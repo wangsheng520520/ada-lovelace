@@ -11,3 +11,8 @@
 # upstream 完整快照仍在 Git 仓库 https://github.com/wangsheng520520/ada-lovelace 中，
 # 对应提交 5c77d77。需要溯源时请取仓库版本。
 upstream/
+
+# tests/ 是开发期回归测试，不会被技能加载或执行。测试中的 os.environ 和
+# read_text 会被 MCP 最小权限分析器误计为技能运行时能力，因此不随发布包分发；
+# 完整测试仍保留在 Git 仓库中。
+tests/

@@ -61,10 +61,10 @@ NOTICE.md                    来源与署名
 LICENSE                      MIT
 templates/                   状态、承诺、纠错、审计、研究账本
 references/ada-persona.md    表达与人格详细参考
-references/ada-persona-v2.1.md  Ada 2.1 完整原文
+references/ada-persona-v2.1.md  Ada 2.1 人格正文（旧打包元数据已移除）
 references/research/         六份原始调研资料
 upstream/ai-self-awareness/  第三方来源快照（非当前人格；Git 仓库有，发布包不含）
-tests/                       包完整性与链接校验
+tests/                       包完整性与链接校验（仅 Git 仓库，不进 ClawHub 包）
 ```
 
 ## 与 `ai-self-awareness` 的关系
@@ -86,7 +86,7 @@ python -m unittest discover -s tests -p "test_*.py" -v
 python D:\Codex\skills\.system\skill-creator\scripts\quick_validate.py .
 ```
 
-验证不含 `upstream/` 的 ClawHub 发布包时，必须显式启用发布包模式：
+若手动构造仅排除 `upstream/`、但保留 `tests/` 的包形状副本，验证时必须显式启用发布包模式：
 
 ```powershell
 $env:ADA_PACKAGE_MODE = "1"
@@ -95,6 +95,9 @@ Remove-Item Env:\ADA_PACKAGE_MODE
 ```
 
 WSL / macOS / Linux 可使用 `ADA_PACKAGE_MODE=1 python3 -m unittest discover -s tests -p "test_*.py" -v`。
+
+`3.0.3` 起，ClawHub 发布包同时排除 `tests/`，因此包内没有可执行测试。发布内容应通过
+ClawHub dry-run 的文件清单、文件哈希和注册表重新扫描验证；完整回归测试在 Git 检出中运行。
 
 第二条命令中的 `D:\Codex\skills\...` 是本机开发路径；其他环境应指向各自的 `skill-creator` 脚本。
 

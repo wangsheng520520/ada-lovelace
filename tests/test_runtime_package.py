@@ -66,6 +66,46 @@ class PackageNavigationTests(unittest.TestCase):
         self.assertEqual(broken, [])
 
 
+class SecurityMetadataTests(unittest.TestCase):
+    def test_manifest_declares_specific_read_preapproval(self) -> None:
+        skill_text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+        match = re.match(r"\A---\r?\n(.*?)\r?\n---", skill_text, re.DOTALL)
+        self.assertIsNotNone(match, "SKILL.md must start with YAML frontmatter")
+
+        allowed_match = re.search(
+            r"(?m)^allowed-tools:\s*(.+?)\s*$", match.group(1)
+        )
+        self.assertIsNotNone(allowed_match, "allowed-tools must be declared")
+        allowed_tools = [
+            tool.strip()
+            for tool in allowed_match.group(1).split(",")
+            if tool.strip()
+        ]
+        self.assertEqual(allowed_tools, ["Read"])
+
+    def test_published_runtime_has_no_yara_zero_width_bytes(self) -> None:
+        zero_width_signatures = {
+            b"\xe2\x80\x8b": "U+200B",
+            b"\xe2\x80\x8c": "U+200C",
+            b"\xe2\x80\x8d": "U+200D",
+            b"\xe2\x80\xad": "U+202D",
+            b"\xe2\x80\xae": "U+202E",
+        }
+        excluded_parts = {".git", "upstream", "tests", "__pycache__"}
+        findings: list[str] = []
+
+        for path in ROOT.rglob("*"):
+            if not path.is_file() or excluded_parts.intersection(path.parts):
+                continue
+            data = path.read_bytes()
+            for signature, code_point in zero_width_signatures.items():
+                if signature in data:
+                    relative = path.relative_to(ROOT)
+                    findings.append(f"{relative}: {code_point}")
+
+        self.assertEqual(findings, [])
+
+
 class UpstreamArchiveTests(unittest.TestCase):
     def test_upstream_archive_and_provenance_exist(self) -> None:
         """upstream 快照在 Git 仓库中保留，但发布包经 .clawhubignore 排除。
