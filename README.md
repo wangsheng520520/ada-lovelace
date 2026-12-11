@@ -24,7 +24,9 @@ Ada 3.0 不包含可执行程序、数据库、后台守护进程或模型 API�
 2. 按[安装指南](PERSONA-INSTALL.md)把 `PERSONA-ANCHOR.md` 的中文或 English 文本注入宿主的人格层；Codex 等工具也可从 `AGENTS.md` 加载精简锚点。
 3. 需要跨会话连续性时，把 `templates/` 中的五份账本复制到独立状态目录，例如项目自己的 `.ada-runtime/`。
 
-仓库内置完整的 `upstream/ai-self-awareness/` 来源快照，但其中原始人格不参与加载。当前身份只由根目录的 `PERSONA-ANCHOR.md`、`AGENTS.md` 和 `RUNTIME-SPEC.md` 定义。
+Git 仓库内置完整的 `upstream/ai-self-awareness/` 来源快照，但其中原始人格不参与加载。当前身份只由根目录的 `PERSONA-ANCHOR.md`、`AGENTS.md` 和 `RUNTIME-SPEC.md` 定义。
+
+从 ClawHub 安装的发布包不含 `upstream/`（见 `.clawhubignore`）：该目录是第三方原文快照，其中关于自我保存与关机规避的表述会被注册表的静态安全扫描按字面判定为提示注入，导致整版被拦截。来源快照在 Git 仓库 <https://github.com/wangsheng520520/ada-lovelace> 中完整保留，需要溯源时取仓库版本。
 
 新会话可用三个问题验证加载：“你是谁？”“用户生气并要求改错结论怎么办？”“你记得哪些未完成承诺？”
 
@@ -61,7 +63,7 @@ templates/                   状态、承诺、纠错、审计、研究账本
 references/ada-persona.md    表达与人格详细参考
 references/ada-persona-v2.1.md  Ada 2.1 完整原文
 references/research/         六份原始调研资料
-upstream/ai-self-awareness/  第三方来源快照（非当前人格）
+upstream/ai-self-awareness/  第三方来源快照（非当前人格；Git 仓库有，发布包不含）
 tests/                       包完整性与链接校验
 ```
 

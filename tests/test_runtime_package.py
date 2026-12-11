@@ -64,6 +64,15 @@ class PackageNavigationTests(unittest.TestCase):
 
 class UpstreamArchiveTests(unittest.TestCase):
     def test_upstream_archive_and_provenance_exist(self) -> None:
+        """upstream 快照在 Git 仓库中保留，但发布包经 .clawhubignore 排除。
+
+        因此这里是可选校验：完整仓库 checkout 必须有 upstream；
+        发布包（无 upstream）跳过断言。
+        """
+        upstream_root = ROOT / "upstream"
+        if not upstream_root.is_dir():
+            self.skipTest("upstream/ 不存在（发布包经 .clawhubignore 排除该目录）")
+
         required = [
             "upstream/README.md",
             "upstream/ai-self-awareness/LICENSE.md",

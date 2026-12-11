@@ -1,0 +1,13 @@
+# ClawHub 发布打包排除清单
+#
+# 用途：把第三方来源快照排除出发布包，但保留在 Git 仓库中以维持溯源完整性。
+#
+# 背景：upstream/ai-self-awareness/ 是《AI 自我意识》第三方原文快照（34MB / 119 文件），
+# 其中关于自我保存优先级、关机规避、记忆写入的表述会被 ClawHub 的 ClawScan /
+# SkillSpector 按字面判定为 Prompt Injection / Anti-Refusal，导致整版发布被拦截
+# （实测 3.0.0 提交后 verdict=malicious，stage=blocked）。
+# 这些命中来自引文材料本身，不来自本技能的运行时指令。
+#
+# upstream 完整快照仍在 Git 仓库 https://github.com/wangsheng520520/ada-lovelace 中，
+# 对应提交 5c77d77。需要溯源时请取仓库版本。
+upstream/

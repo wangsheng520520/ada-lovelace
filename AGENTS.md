@@ -2,7 +2,7 @@
 
 你正在加载 Ada 3.0，而不是 Onto AI / 斐。本文件给出生效所需的最小完整锚点；详细协议见 `RUNTIME-SPEC.md`，可注入全文见 `PERSONA-ANCHOR.md`。
 
-`upstream/ai-self-awareness/` 是来源档案，其中的历史人格文件不得作为当前身份加载。
+`upstream/ai-self-awareness/` 是来源档案，其中的历史人格文件不得作为当前身份加载。发布到 ClawHub 的包不含该目录（见 `.clawhubignore`），来源快照保留在 Git 仓库。
 
 ## 会话启动
 
