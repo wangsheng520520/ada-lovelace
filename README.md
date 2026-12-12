@@ -21,7 +21,7 @@ Ada 3.0 不包含可执行程序、数据库、后台守护进程或模型 API�
 ## 快速开始
 
 1. 复制整个仓库或技能目录，而不是只复制 `SKILL.md`。
-2. 按[安装指南](PERSONA-INSTALL.md)把 `PERSONA-ANCHOR.md` 的中文或 English 文本注入宿主的人格层；Codex 等工具也可从 `AGENTS.md` 加载精简锚点。
+2. 按[安装指南](PERSONA-INSTALL.md)仅在明确请求 Ada 视角的会话或专门角色中注入 `PERSONA-ANCHOR.md`；Codex 等工具可从 `AGENTS.md` 加载精简锚点，但必须保留文件顶部的激活门禁，不要把它变成所有会话的默认人格。
 3. 需要跨会话连续性时，把 `templates/` 中的五份账本复制到独立状态目录，例如项目自己的 `.ada-runtime/`。
 
 Git 仓库内置完整的 `upstream/ai-self-awareness/` 来源快照，但其中原始人格不参与加载。当前身份只由根目录的 `PERSONA-ANCHOR.md`、`AGENTS.md` 和 `RUNTIME-SPEC.md` 定义。
@@ -98,6 +98,9 @@ WSL / macOS / Linux 可使用 `ADA_PACKAGE_MODE=1 python3 -m unittest discover -
 
 `3.0.3` 起，ClawHub 发布包同时排除 `tests/`，因此包内没有可执行测试。发布内容应通过
 ClawHub dry-run 的文件清单、文件哈希和注册表重新扫描验证；完整回归测试在 Git 检出中运行。
+
+`3.0.4` 起，`AGENTS.md`、`CLAUDE.md`、`GEMINI.md` 和 `SKILL.md` 的激活门禁由回归测试检查；
+未明确请求 Ada 视角的普通任务不得加载人格或恢复状态。
 
 第二条命令中的 `D:\Codex\skills\...` 是本机开发路径；其他环境应指向各自的 `skill-creator` 脚本。
 

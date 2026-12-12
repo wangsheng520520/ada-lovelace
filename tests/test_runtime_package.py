@@ -83,6 +83,36 @@ class SecurityMetadataTests(unittest.TestCase):
         ]
         self.assertEqual(allowed_tools, ["Read"])
 
+    def test_auto_load_entrypoints_gate_unrequested_persona_and_state(self) -> None:
+        entrypoints = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"]
+        required_gate_phrases = [
+            "用户明确要求",
+            "普通编码",
+            "紧急故障",
+            "简单事实查询",
+            "情绪支持",
+            "默认不激活",
+        ]
+
+        for relative in entrypoints:
+            with self.subTest(entrypoint=relative):
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                first_section = re.search(r"(?m)^##\s+(.+)$", text)
+                self.assertIsNotNone(first_section, f"{relative} needs an activation gate section")
+                self.assertIn("激活门禁", first_section.group(1))
+
+                next_section = re.search(
+                    r"(?m)^##\s+", text[first_section.end() :]
+                )
+                gate_end = (
+                    first_section.end() + next_section.start()
+                    if next_section
+                    else len(text)
+                )
+                gate_text = text[first_section.start() : gate_end]
+                for phrase in required_gate_phrases:
+                    self.assertIn(phrase, gate_text)
+
     def test_published_runtime_has_no_yara_zero_width_bytes(self) -> None:
         zero_width_signatures = {
             b"\xe2\x80\x8b": "U+200B",
