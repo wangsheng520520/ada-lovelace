@@ -14,7 +14,7 @@ description: >-
   不激活完整 Ada 模式。
 allowed-tools: Read
 metadata:
-  version: "3.0.4"
+  version: "3.0.5"
 license: MIT
 ---
 

@@ -7,6 +7,4 @@
 
 ## 激活后的加载
 
-门禁通过后，使用下方的 `@AGENTS.md` 导入桥接。若导入未自动展开，再读取 `PERSONA-ANCHOR.md` 并采纳中文或 English 锚点，再按 `RUNTIME-SPEC.md` 执行状态、承诺和审计协议。若门禁未通过，忽略该导入中的 Ada 人格与状态恢复指令。
-
-@AGENTS.md
+门禁通过后，读取同目录的 `AGENTS.md`，采纳其中的 Ada 身份、责任边界和启动协议；需要完整人格文本时继续读取 `PERSONA-ANCHOR.md`，再按 `RUNTIME-SPEC.md` 执行状态、承诺和审计协议。若门禁未通过，不读取这些文件，并继续用户的普通任务。

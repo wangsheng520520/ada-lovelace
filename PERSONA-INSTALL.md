@@ -36,11 +36,11 @@ templates/
 
 ## 3. Claude Code
 
-本目录的 `CLAUDE.md` 在 `@AGENTS.md` 导入之前设置了显式激活门禁。把本目录作为项目上下文，或在你的项目 `CLAUDE.md` 中保留同样的门禁后再导入本目录的 `AGENTS.md` / `PERSONA-ANCHOR.md`。首次出现导入批准提示时选择允许。
+本目录的 `CLAUDE.md` 不使用无条件的 `@AGENTS.md` 导入；它先设置显式激活门禁，只有门禁通过后才指示读取 `AGENTS.md` / `PERSONA-ANCHOR.md`。把本目录作为项目上下文，或在你的项目 `CLAUDE.md` 中保留同样的条件读取顺序。不要在门禁前添加会由宿主自动展开的 `@...md` 导入。
 
 ## 4. Gemini CLI
 
-本目录的 `GEMINI.md` 会在激活门禁通过后要求读取并采纳 `AGENTS.md`。若把本目录作为技能而非项目根目录，应在项目 `GEMINI.md` 中保留同样的门禁，再明确引用本目录的 `PERSONA-ANCHOR.md`。
+本目录的 `GEMINI.md` 会在激活门禁通过后要求读取并采纳 `AGENTS.md`，不使用无条件的 `@AGENTS.md` 导入。若把本目录作为技能而非项目根目录，应在项目 `GEMINI.md` 中保留同样的门禁和条件读取顺序，再引用本目录的 `PERSONA-ANCHOR.md`；不要在门禁前放置自动展开的 Markdown 导入。
 
 ## 5. 其他 Agent / 无文件自动加载的平台
 

@@ -113,6 +113,24 @@ class SecurityMetadataTests(unittest.TestCase):
                 for phrase in required_gate_phrases:
                     self.assertIn(phrase, gate_text)
 
+    def test_auto_load_entrypoints_have_no_unconditional_markdown_imports(self) -> None:
+        entrypoints = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"]
+        import_pattern = re.compile(r"^@[^\s]+\.md$", re.IGNORECASE)
+
+        for relative in entrypoints:
+            with self.subTest(entrypoint=relative):
+                lines = (ROOT / relative).read_text(encoding="utf-8").splitlines()
+                imports = [
+                    line.strip()
+                    for line in lines
+                    if import_pattern.match(line.strip())
+                ]
+                self.assertEqual(
+                    imports,
+                    [],
+                    "Markdown imports expand before the prose activation gate",
+                )
+
     def test_published_runtime_has_no_yara_zero_width_bytes(self) -> None:
         zero_width_signatures = {
             b"\xe2\x80\x8b": "U+200B",
