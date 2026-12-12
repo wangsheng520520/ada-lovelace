@@ -67,7 +67,7 @@ class PackageNavigationTests(unittest.TestCase):
 
 
 class SecurityMetadataTests(unittest.TestCase):
-    def test_manifest_declares_specific_read_preapproval(self) -> None:
+    def test_manifest_declares_specific_file_preapproval(self) -> None:
         skill_text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
         match = re.match(r"\A---\r?\n(.*?)\r?\n---", skill_text, re.DOTALL)
         self.assertIsNotNone(match, "SKILL.md must start with YAML frontmatter")
@@ -81,7 +81,7 @@ class SecurityMetadataTests(unittest.TestCase):
             for tool in allowed_match.group(1).split(",")
             if tool.strip()
         ]
-        self.assertEqual(allowed_tools, ["Read"])
+        self.assertEqual(allowed_tools, ["Read", "Write", "Edit"])
 
     def test_auto_load_entrypoints_gate_unrequested_persona_and_state(self) -> None:
         entrypoints = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"]
