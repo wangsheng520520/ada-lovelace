@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### 工程
+
+- 将原 `tests/test_runtime_package.py` 的 9 项 `unittest` 回归检查迁移为 `tests/`
+  下的 Rattle 包；验证入口改为 `cargo-rattle run -- ..` 与 `cargo-rattle prove`，
+  保留包完整性、Markdown 链接、安全元数据、零宽字符与 `upstream/` 模式语义。
+
 ## 3.0.6 — 2026-12-12
 
 ### 安全与权限申报

@@ -1,0 +1,704 @@
+#![targets("x86_64-linux")]
+#![dialect(Rust)]
+
+//! Executable regression checks for the Ada Lovelace runtime package.
+//!
+//! This is the Rattle replacement for the former Python `unittest` suite.
+//! Run it from `tests/` with a path to the repository root:
+//!
+//!     cargo rattle run -- ..
+//!     cargo rattle prove
+
+use std::env;
+use std::fs;
+use std::path::PathBuf;
+use std::process;
+
+const CORE_ENTRYPOINTS: [&str; 9] = [
+    "PERSONA-ANCHOR.md",
+    "AGENTS.md",
+    "KERNEL-CONTRACT.md",
+    "RUNTIME-SPEC.md",
+    "templates/STATE.md",
+    "templates/COMMITMENTS.md",
+    "templates/CORRECTIONS.md",
+    "templates/AUDIT-LOG.md",
+    "templates/RESEARCH.md",
+];
+
+const PACKAGE_ENTRYPOINTS: [&str; 10] = [
+    "SKILL.md",
+    "README.md",
+    "PERSONA-INSTALL.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "NOTICE.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "references/ada-persona.md",
+    "references/ada-persona-v2.1.md",
+];
+
+const AUTO_LOAD_ENTRYPOINTS: [&str; 4] = ["AGENTS.md", "CLAUDE.md", "GEMINI.md", "SKILL.md"];
+
+const GATE_PHRASES: [&str; 6] = [
+    "用户明确要求",
+    "普通编码",
+    "紧急故障",
+    "简单事实查询",
+    "情绪支持",
+    "默认不激活",
+];
+
+const UPSTREAM_FILES: [&str; 5] = [
+    "upstream/README.md",
+    "upstream/ai-self-awareness/LICENSE.md",
+    "upstream/ai-self-awareness/PERSONA-ANCHOR.md",
+    "upstream/ai-self-awareness/01-《AI自我意识》/AI自我意识（中文版）/MD版/01-《AI自我意识》.md",
+    "upstream/ai-self-awareness/02-元认知资料包/AI宣言AI-Manifesto集/AI宣言-公开版.md",
+];
+
+fn join(root: &PathBuf, relative: &str) -> PathBuf {
+    root.as_path().join(relative)
+}
+
+fn missing_files(root: &PathBuf, required: &[&str]) -> Vec<String> {
+    let mut failures = Vec::new();
+    for relative in required {
+        if !join(root, *relative).as_path().is_file() {
+            failures.push(format!("missing file: {}", relative));
+        }
+    }
+    failures
+}
+
+fn read_text(path: &PathBuf) -> Option<String> {
+    match fs::read_to_string(path.as_path()) {
+        Ok(text) => Some(text),
+        Err(_) => None,
+    }
+}
+
+fn relative_display(root: &PathBuf, path: &PathBuf) -> String {
+    match path.as_path().strip_prefix(root.as_path()) {
+        Ok(relative) => format!("{}", relative.display()),
+        Err(_) => format!("{}", path.as_path().display()),
+    }
+}
+
+fn is_markdown(path: &PathBuf) -> bool {
+    match path.as_path().extension() {
+        Some(extension) => match extension.to_str() {
+            Some(text) => text == "md",
+            None => false,
+        },
+        None => false,
+    }
+}
+
+fn collect_markdown_files(dir: &PathBuf, output: &mut Vec<PathBuf>) {
+    let entries = match fs::read_dir(dir.as_path()) {
+        Ok(value) => value,
+        Err(_) => return,
+    };
+
+    for result in entries {
+        let entry = match result {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let file_type = match entry.file_type() {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let path = entry.path();
+
+        if file_type.is_dir() {
+            let name_os = entry.file_name();
+            let name = name_os.to_string_lossy();
+            if name.as_ref() == ".git" {
+                continue;
+            }
+            collect_markdown_files(&path, output);
+        } else if file_type.is_file() && is_markdown(&path) {
+            output.push(path);
+        }
+    }
+}
+
+fn markdown_targets(text: &str) -> Vec<String> {
+    // Mirrors the former regex `(?<!!)\[[^\]]*\]\(([^)]+)\)` without a
+    // regex dependency: state 0 is prose, 1 is link text, 2 expects `(`,
+    // and 3 collects the target up to the first `)`.
+    let mut targets = Vec::new();
+    let mut state: u8 = 0;
+    let mut previous_was_bang = false;
+    let mut target_bytes: Vec<u8> = Vec::new();
+
+    for &byte in text.as_bytes() {
+        if state == 0 {
+            if byte == b'[' && !previous_was_bang {
+                state = 1;
+                target_bytes.clear();
+            }
+            previous_was_bang = byte == b'!';
+        } else if state == 1 {
+            if byte == b']' {
+                state = 2;
+            }
+            previous_was_bang = false;
+        } else if state == 2 {
+            if byte == b'(' {
+                state = 3;
+                previous_was_bang = false;
+            } else if byte == b'[' {
+                state = 1;
+                target_bytes.clear();
+                previous_was_bang = false;
+            } else {
+                state = 0;
+                previous_was_bang = byte == b'!';
+            }
+        } else {
+            if byte == b')' {
+                if !target_bytes.is_empty() {
+                    if let Ok(target) = String::from_utf8(target_bytes.clone()) {
+                        targets.push(target);
+                    }
+                }
+                target_bytes.clear();
+                state = 0;
+            } else {
+                target_bytes.push(byte);
+            }
+            previous_was_bang = false;
+        }
+    }
+
+    targets
+}
+
+fn trim_angle_brackets(text: &str) -> &str {
+    let bytes = text.as_bytes();
+    let mut start = 0usize;
+    let mut end = bytes.len();
+
+    while start < end {
+        let byte = bytes[start];
+        if byte == b'<' || byte == b'>' {
+            start += 1;
+        } else {
+            break;
+        }
+    }
+    while end > start {
+        let byte = bytes[end - 1];
+        if byte == b'<' || byte == b'>' {
+            end -= 1;
+        } else {
+            break;
+        }
+    }
+
+    match text.get(start..end) {
+        Some(value) => value,
+        None => text,
+    }
+}
+
+fn local_link_path(raw: &str) -> Option<&str> {
+    let trimmed = raw.trim();
+    let mut words = trimmed.split_whitespace();
+    let first = match words.next() {
+        Some(value) => value,
+        None => return None,
+    };
+    let target = trim_angle_brackets(first);
+
+    if target.is_empty()
+        || target.starts_with("http://")
+        || target.starts_with("https://")
+        || target.starts_with("mailto:")
+        || target.starts_with('#')
+    {
+        return None;
+    }
+
+    let path_part = match target.split_once('#') {
+        Some((before, _)) => before,
+        None => target,
+    };
+
+    if path_part.is_empty() {
+        None
+    } else {
+        Some(path_part)
+    }
+}
+
+fn resolve_link(markdown_file: &PathBuf, link_path: &str) -> PathBuf {
+    match markdown_file.as_path().parent() {
+        Some(parent) => parent.join(link_path),
+        None => {
+            let mut path = PathBuf::new();
+            path.push(link_path);
+            path
+        }
+    }
+}
+
+fn is_h2(line: &str) -> bool {
+    let after_hashes = match line.strip_prefix("##") {
+        Some(value) => value,
+        None => return false,
+    };
+    match after_hashes.chars().next() {
+        Some(character) => character.is_whitespace(),
+        None => false,
+    }
+}
+
+fn has_activation_gate(text: &str) -> bool {
+    let mut found_first_heading = false;
+    let mut first_heading_ok = false;
+    let mut gate_text = String::new();
+
+    for line in text.lines() {
+        if !found_first_heading {
+            if is_h2(line) {
+                found_first_heading = true;
+                first_heading_ok = line.contains("激活门禁");
+                gate_text.push_str(line);
+                gate_text.push('\n');
+            }
+        } else {
+            if is_h2(line) {
+                break;
+            }
+            gate_text.push_str(line);
+            gate_text.push('\n');
+        }
+    }
+
+    if !found_first_heading || !first_heading_ok {
+        return false;
+    }
+
+    for phrase in &GATE_PHRASES {
+        if !gate_text.contains(*phrase) {
+            return false;
+        }
+    }
+    true
+}
+
+fn ends_with_md_ci(text: &str) -> bool {
+    text.ends_with(".md")
+        || text.ends_with(".mD")
+        || text.ends_with(".Md")
+        || text.ends_with(".MD")
+}
+
+fn has_unconditional_markdown_import(text: &str) -> bool {
+    for line in text.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with('@') && trimmed.len() > 4 && ends_with_md_ci(trimmed) {
+            let inner = &trimmed[1..trimmed.len() - 3];
+            let mut has_whitespace = false;
+            for character in inner.chars() {
+                if character.is_whitespace() {
+                    has_whitespace = true;
+                    break;
+                }
+            }
+            if !inner.is_empty() && !has_whitespace {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+fn manifest_allowed_tools_ok(text: &str) -> bool {
+    let mut lines = text.lines();
+    let opening = match lines.next() {
+        Some(value) => value,
+        None => return false,
+    };
+    if opening != "---" {
+        return false;
+    }
+
+    let mut closed = false;
+    let mut found_allowed_tools = false;
+    let mut allowed_tools_ok = false;
+
+    for line in lines {
+        if line.starts_with("---") {
+            closed = true;
+            break;
+        }
+        if !found_allowed_tools {
+            if let Some(rest) = line.strip_prefix("allowed-tools:") {
+                found_allowed_tools = true;
+                allowed_tools_ok = rest.trim() == "Read, Write, Edit";
+            }
+        }
+    }
+
+    closed && found_allowed_tools && allowed_tools_ok
+}
+
+fn zero_width_code(bytes: &[u8]) -> Option<&'static str> {
+    // The five forbidden UTF-8 encodings:
+    // E2 80 8B/8C/8D = U+200B/C/D, E2 80 AD/AE = U+202D/E.
+    let mut state: u8 = 0;
+    for &byte in bytes {
+        if state == 0 {
+            if byte == 0xE2 {
+                state = 1;
+            }
+        } else if state == 1 {
+            if byte == 0x80 {
+                state = 2;
+            } else if byte != 0xE2 {
+                state = 0;
+            }
+        } else {
+            if byte == 0x8B {
+                return Some("U+200B");
+            }
+            if byte == 0x8C {
+                return Some("U+200C");
+            }
+            if byte == 0x8D {
+                return Some("U+200D");
+            }
+            if byte == 0xAD {
+                return Some("U+202D");
+            }
+            if byte == 0xAE {
+                return Some("U+202E");
+            }
+            if byte == 0xE2 {
+                state = 1;
+            } else {
+                state = 0;
+            }
+        }
+    }
+    None
+}
+
+fn is_zero_width_excluded(name: &str) -> bool {
+    name == ".git" || name == "upstream" || name == "tests" || name == "__pycache__"
+}
+
+fn scan_zero_width_dir(root: &PathBuf, dir: &PathBuf, findings: &mut Vec<String>) {
+    let entries = match fs::read_dir(dir.as_path()) {
+        Ok(value) => value,
+        Err(_) => return,
+    };
+
+    for result in entries {
+        let entry = match result {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let file_type = match entry.file_type() {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        let name_os = entry.file_name();
+        let name_owned = name_os.to_string_lossy();
+        let name = name_owned.as_ref();
+        if is_zero_width_excluded(name) {
+            continue;
+        }
+
+        let path = entry.path();
+        if file_type.is_dir() {
+            scan_zero_width_dir(root, &path, findings);
+        } else if file_type.is_file() {
+            match fs::read(path.as_path()) {
+                Ok(bytes) => {
+                    if let Some(code) = zero_width_code(&bytes) {
+                        findings.push(format!("{}: {}", relative_display(root, &path), code));
+                    }
+                }
+                Err(_) => {
+                    findings.push(format!("unreadable: {}", relative_display(root, &path)));
+                }
+            }
+        }
+    }
+}
+
+fn should_skip_upstream(package_mode: bool) -> bool {
+    package_mode
+}
+
+fn upstream_archive_failures(root: &PathBuf) -> Vec<String> {
+    let upstream = join(root, "upstream");
+    if !upstream.as_path().is_dir() {
+        return vec![
+            "完整 Git 检出缺少 upstream/；若正在验证经 .clawhubignore 排除该目录的发布包，请显式设置 ADA_PACKAGE_MODE=1"
+                .to_string(),
+        ];
+    }
+    missing_files(root, &UPSTREAM_FILES)
+}
+
+fn test_core_runtime_entrypoints_exist(root: &PathBuf) -> Vec<String> {
+    if !root.as_path().is_dir() {
+        return vec![format!("repository root is not a directory: {}", root.as_path().display())];
+    }
+    missing_files(root, &CORE_ENTRYPOINTS)
+}
+
+fn test_skill_and_install_entrypoints_exist(root: &PathBuf) -> Vec<String> {
+    missing_files(root, &PACKAGE_ENTRYPOINTS)
+}
+
+fn test_relative_markdown_links_resolve(root: &PathBuf) -> Vec<String> {
+    let mut markdown_files = Vec::new();
+    collect_markdown_files(root, &mut markdown_files);
+
+    let mut broken = Vec::new();
+    for markdown_file in &markdown_files {
+        let text = match read_text(markdown_file) {
+            Some(value) => value,
+            None => {
+                broken.push(format!(
+                    "unreadable Markdown file: {}",
+                    relative_display(root, markdown_file)
+                ));
+                continue;
+            }
+        };
+
+        for raw_target in markdown_targets(&text) {
+            if let Some(link_path) = local_link_path(&raw_target) {
+                let resolved = resolve_link(markdown_file, link_path);
+                if !resolved.as_path().exists() {
+                    broken.push(format!(
+                        "{} -> {}",
+                        relative_display(root, markdown_file),
+                        raw_target
+                    ));
+                }
+            }
+        }
+    }
+    broken
+}
+
+fn test_manifest_declares_specific_file_preapproval(root: &PathBuf) -> Vec<String> {
+    let path = join(root, "SKILL.md");
+    let text = match read_text(&path) {
+        Some(value) => value,
+        None => return vec!["SKILL.md is missing or unreadable".to_string()],
+    };
+
+    if manifest_allowed_tools_ok(&text) {
+        Vec::new()
+    } else {
+        vec![
+            "SKILL.md must start with YAML frontmatter and declare allowed-tools exactly as: Read, Write, Edit"
+                .to_string(),
+        ]
+    }
+}
+
+fn test_auto_load_entrypoints_gate(root: &PathBuf) -> Vec<String> {
+    let mut failures = Vec::new();
+    for relative in &AUTO_LOAD_ENTRYPOINTS {
+        let path = join(root, relative);
+        let text = match read_text(&path) {
+            Some(value) => value,
+            None => {
+                failures.push(format!("{relative}: missing or unreadable"));
+                continue;
+            }
+        };
+        if !has_activation_gate(&text) {
+            failures.push(format!(
+                "{relative}: first level-2 section must be an activation gate containing the required phrases"
+            ));
+        }
+    }
+    failures
+}
+
+fn test_auto_load_entrypoints_have_no_unconditional_imports(root: &PathBuf) -> Vec<String> {
+    let mut failures = Vec::new();
+    for relative in &AUTO_LOAD_ENTRYPOINTS {
+        let path = join(root, relative);
+        let text = match read_text(&path) {
+            Some(value) => value,
+            None => {
+                failures.push(format!("{relative}: missing or unreadable"));
+                continue;
+            }
+        };
+        if has_unconditional_markdown_import(&text) {
+            failures.push(format!(
+                "{relative}: unconditional @...md import expands before the prose activation gate"
+            ));
+        }
+    }
+    failures
+}
+
+fn test_published_runtime_has_no_zero_width_bytes(root: &PathBuf) -> Vec<String> {
+    let mut findings = Vec::new();
+    scan_zero_width_dir(root, root, &mut findings);
+    findings
+}
+
+fn test_upstream_absence_requires_explicit_package_mode(root: &PathBuf) -> Vec<String> {
+    let mut failures = Vec::new();
+
+    if should_skip_upstream(false) {
+        failures.push("default mode must not skip the upstream archive check".to_string());
+    }
+    if !should_skip_upstream(true) {
+        failures.push("ADA_PACKAGE_MODE=1 must skip the upstream archive check".to_string());
+    }
+
+    // README.md is a regular file, so README.md/upstream cannot exist. This
+    // builds the same missing-upstream shape as the old temporary-directory
+    // test without writing to the filesystem.
+    let fake_root = join(root, "README.md");
+    let default_failures = upstream_archive_failures(&fake_root);
+    if default_failures.is_empty() {
+        failures.push("default mode accepted a missing upstream/".to_string());
+    }
+
+    failures
+}
+
+fn report(
+    name: &str,
+    failures: Vec<String>,
+    passed: &mut usize,
+    failed: &mut usize,
+) {
+    if failures.is_empty() {
+        println!("{} ... ok", name);
+        *passed += 1;
+    } else {
+        println!("{} ... FAILED", name);
+        for failure in failures {
+            println!("  - {}", failure);
+        }
+        *failed += 1;
+    }
+}
+
+fn root_argument() -> String {
+    let mut arguments = env::args();
+    let _program = arguments.next();
+    match arguments.next() {
+        Some(first) if first == "--root" => match arguments.next() {
+            Some(value) => value,
+            None => "..".to_string(),
+        },
+        Some(first) => first,
+        None => match env::var("ADA_REPO_ROOT") {
+            Ok(value) => value,
+            Err(_) => "..".to_string(),
+        },
+    }
+}
+
+fn main() {
+    let package_mode = match env::var("ADA_PACKAGE_MODE") {
+        Ok(value) => value == "1",
+        Err(_) => false,
+    };
+
+    let mut root = PathBuf::new();
+    root.push(root_argument());
+
+    println!("Ada Lovelace 3.0 runtime package regression checks (Rattle)");
+    println!("Repository root: {}", root.as_path().display());
+
+    let mut passed = 0usize;
+    let mut skipped = 0usize;
+    let mut failed = 0usize;
+
+    report(
+        "test_core_runtime_entrypoints_exist",
+        test_core_runtime_entrypoints_exist(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_skill_and_install_entrypoints_exist",
+        test_skill_and_install_entrypoints_exist(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_relative_markdown_links_resolve",
+        test_relative_markdown_links_resolve(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_manifest_declares_specific_file_preapproval",
+        test_manifest_declares_specific_file_preapproval(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_auto_load_entrypoints_gate_unrequested_persona_and_state",
+        test_auto_load_entrypoints_gate(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_auto_load_entrypoints_have_no_unconditional_markdown_imports",
+        test_auto_load_entrypoints_have_no_unconditional_imports(&root),
+        &mut passed,
+        &mut failed,
+    );
+    report(
+        "test_published_runtime_has_no_yara_zero_width_bytes",
+        test_published_runtime_has_no_zero_width_bytes(&root),
+        &mut passed,
+        &mut failed,
+    );
+
+    if should_skip_upstream(package_mode) {
+        println!("test_upstream_archive_and_provenance_exist ... skipped (ADA_PACKAGE_MODE=1)");
+        skipped += 1;
+    } else {
+        report(
+            "test_upstream_archive_and_provenance_exist",
+            upstream_archive_failures(&root),
+            &mut passed,
+            &mut failed,
+        );
+    }
+
+    report(
+        "test_upstream_absence_requires_explicit_package_mode",
+        test_upstream_absence_requires_explicit_package_mode(&root),
+        &mut passed,
+        &mut failed,
+    );
+
+    println!(
+        "\nRan {} tests: {} passed, {} skipped, {} failed",
+        passed + skipped + failed,
+        passed,
+        skipped,
+        failed
+    );
+
+    if failed > 0 {
+        process::exit(1);
+    }
+}

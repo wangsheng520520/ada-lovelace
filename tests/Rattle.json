@@ -1,0 +1,12 @@
+{
+  "name": "runtime_package_tests",
+  "version": "0.1.0",
+  "crates": {
+    "runtime_package_tests": {
+      "path": ".",
+      "deps": [
+        "std"
+      ]
+    }
+  }
+}
