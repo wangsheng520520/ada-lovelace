@@ -91,6 +91,8 @@ cargo-rattle prove
 `run` 实际执行 9 项包完整性、Markdown 链接、安全元数据、零宽字符与来源快照检查。
 `prove` 在当前 Rattle Rust 方言下证明测试程序无未定义行为；运行时溢出或越界仍会 panic。
 若工具链以 Cargo 子命令安装，可用等价的 `cargo rattle run -- ..` 与 `cargo rattle prove`。
+GitHub Linguist 尚无 Rattle 语言定义，根目录 `.gitattributes` 暂将 `*.rt` 映射为 Rust；
+该映射只用于 GitHub 语言统计展示，不改变源码语言或 Rattle 证明链。
 
 完整 Git 检出默认要求 `upstream/` 存在。若验证经 `.clawhubignore` 排除 `upstream/`
 的发布包形状副本，必须显式启用发布包模式：
